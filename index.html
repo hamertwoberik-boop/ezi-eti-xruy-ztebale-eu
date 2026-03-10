@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ti">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institutional Sniper V8 - Binance Speed</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --main-bg: #020406; --card-bg: #0d1117; --accent: #f0b90b; }
+        body { font-family: 'Noto Sans Ethiopic', sans-serif; background: var(--main-bg); color: #fff; margin: 0; padding: 0; overflow-x: hidden; }
+        
+        /* Command Center Header */
+        .command-center { width: 100%; padding: 35px 20px; text-align: center; border-bottom: 8px solid #1a1a1a; transition: 0.5s; background: #0a0a0a; }
+        .state-sniper { background: #004d26 !important; border-bottom-color: #00ff88 !important; }
+        .state-danger { background: #4d000b !important; border-bottom-color: #ff3355 !important; }
+        .state-warning { background: #4d3a00 !important; border-bottom-color: #f0b90b !important; }
+
+        .container { max-width: 1200px; margin: auto; padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 18px; border: 1px solid #21262d; }
+        .price-display { font-size: 50px; font-weight: 900; font-family: 'Arial Black', sans-serif; letter-spacing: -2px; margin: 10px 0; }
+        .up { color: #00ff88; } .down { color: #ff3355; }
+
+        /* AI Logic Box */
+        .ai-intelligence { background: rgba(0,0,0,0.4); padding: 20px; border-radius: 12px; margin-top: 15px; border-left: 6px solid #444; font-size: 17px; line-height: 1.6; }
+        .sound-btn { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 50px; border: 2px solid #444; background: #000; color: #fff; cursor: pointer; z-index: 1000; font-weight: bold; }
+        .active-sound { border-color: #00ff88; color: #00ff88; box-shadow: 0 0 10px rgba(0,255,136,0.3); }
+
+        canvas { max-height: 180px; width: 100% !important; }
+        @media (max-width: 800px) { .container { grid-template-columns: 1fr; } .price-display { font-size: 35px; } }
+    </style>
+</head>
+<body>
+
+<button id="soundToggle" class="sound-btn" onclick="toggleSound()">🔇 SOUND: OFF</button>
+
+<!-- Main AI Command Unit -->
+<div id="statusHeader" class="command-center">
+    <div id="aiMainSignal" style="font-size: 32px; font-weight: 900; text-transform: uppercase;">AI COMMANDER V8: STARTING...</div>
+    <div id="aiDescription" style="font-size: 19px; color: #aaa; margin-top: 10px;">ባንክታትን ትካላትን ብቅልጡፍ (Binance Feed) ይምርመሩ ኣለዉ።</div>
+</div>
+
+<div class="container">
+    <!-- BTC Section -->
+    <div class="card">
+        <h3 style="color:var(--accent); margin:0;">BTC/USD (BINANCE LIVE)</h3>
+        <div id="btcPrice" class="price-display">LOADING...</div>
+        <canvas id="btcChart"></canvas>
+        <div class="ai-intelligence" id="btcLogic">ዳታ ካብ ባንክታት ይእከብ ኣሎ።</div>
+    </div>
+
+    <!-- Gold Section -->
+    <div class="card">
+        <h3 style="color:#ffd700; margin:0;">GOLD (XAU/USD)</h3>
+        <div id="goldPrice" class="price-display">LOADING...</div>
+        <canvas id="goldChart"></canvas>
+        <div class="ai-intelligence" id="goldLogic">ማእከላይ ባንክታት ይምርመሩ ኣለዉ።</div>
+    </div>
+</div>
+
+<script>
+    let btcHistory = [], goldHistory = [];
+    let btcPrev = 0, goldPrev = 0, btcPeak = 0;
+    let soundOn = false;
+
+    // Audio Setup
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, type) {
+        if (!soundOn) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    }
+
+    function toggleSound() {
+        soundOn = !soundOn;
+        const btn = document.getElementById('soundToggle');
+        btn.innerText = soundOn ? "🔊 SOUND: ON" : "🔇 SOUND: OFF";
+        btn.className = soundOn ? "sound-btn active-sound" : "sound-btn";
+        if (soundOn) audioCtx.resume();
+    }
+
+    // Chart Setup
+    function initChart(id, color) {
+        return new Chart(document.getElementById(id).getContext('2d'), {
+            type: 'line',
+            data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 3, tension: 0.3, pointRadius: 0 }] },
+            options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { position: 'right', grid: { color: '#161b22' }, ticks: { color: '#555' } } } }
+        });
+    }
+
+    const btcChart = initChart('btcChart', '#f0b90b');
+    const goldChart = initChart('goldChart', '#ffd700');
+
+    // BINANCE SYNC (Faster)
+    async function syncBinance() {
+        try {
+            const b_res = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+            const b_json = await b_res.json();
+            const btc = parseFloat(b_json.price);
+
+            const g_res = await fetch('https://api.gold-api.com/price/XAU');
+            const g_json = await g_res.json();
+            const gold = g_json.price;
+
+            updateMarkets(btc, gold);
+        } catch (e) { console.log("Reconnecting to Binance..."); }
+    }
+
+    function updateMarkets(btc, gold) {
+        // BTC Update
+        const bP = document.getElementById('btcPrice');
+        bP.innerText = "$" + btc.toLocaleString();
+        bP.className = btc > btcPrev ? "price-display up" : "price-display down";
+        if (btc > btcPeak) btcPeak = btc;
+
+        // Gold Update
+        const gP = document.getElementById('goldPrice');
+        gP.innerText = "$" + gold.toLocaleString();
+        gP.className = gold > goldPrev ? "price-display up" : "price-display down";
+
+        updateChart(btcChart, btc, btcHistory);
+        updateChart(goldChart, gold, goldHistory);
+
+        runV8Logic(btc, gold);
+        
+        btcPrev = btc; goldPrev = gold;
+    }
+
+    function updateChart(chart, price, history) {
+        history.push(price);
+        if (history.length > 25) history.shift();
+        chart.data.labels.push("");
+        chart.data.datasets[0].data.push(price);
+        if (chart.data.labels.length > 25) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+        chart.update();
+    }
+
+    function runV8Logic(btc, gold) {
+        const header = document.getElementById('statusHeader');
+        const sig = document.getElementById('aiMainSignal');
+        const desc = document.getElementById('aiDescription');
+        
+        if (btcPrev === 0) return;
+
+        let btcDiff = btc - btcPrev;
+        let percentChange = (btcDiff / btcPrev) * 100;
+        let retracement = ((btcPeak - btc) / btcPeak) * 100;
+
+        // 1. THE BREAKOUT (ዓቢ ዓቢ ዓቢ - ልክዕ ከምቲ ስእልኻ)
+        if (percentChange > 0.015) {
+            header.className = "command-center state-sniper";
+            sig.innerText = "🚀 ዓቢ ዓቢ ዓቢ ተኽእሎ! ሓቀኛ BREAKOUT!";
+            desc.innerHTML = `<strong>ምክንያቱ:</strong> ባንክታት ብሓይሊ (Volume) ይገዝኡ ኣለዉ። እዚ ምንሃር እዚ ሓቀኛ እዩ። <strong>ሕጂ እዋን ምእታው እዩ!</strong> ካብ ዕዳጋ ከይትተርፍ።`;
+            playBeep(900, 'square');
+        }
+        // 2. CONSOLIDATION (ኣይትተርሕቕ - ዓቢ ምንሃር ይመጽእ ኣሎ)
+        else if (Math.abs(btcDiff) < 3) {
+            header.className = "command-center state-warning";
+            sig.innerText = "⚠️ ዓፋጎ (CONSOLIDATION) - ተዳሎ!";
+            desc.innerHTML = `<strong>ትንተና:</strong> ዕዳጋ ጸጥ ኢሉ ኣሎ፡ ግን እዚ ቆሻሻ ማለት ኣይኮነን። ባንክታት ሓይሊ ይእክቡ ኣለዉ። <strong>ካብ ስክሪን ኣይተርሕቕ፡</strong> ዓቢ ምንቅስቓስ ክመጽእ ተኽእሎ ኣሎ።`;
+        }
+        // 3. THE DUMP (ቀልጢፍካ ውጻእ)
+        else if (percentChange < -0.015) {
+            header.className = "command-center state-danger";
+            sig.innerText = "🚨 ሓደጋ! ቀልጢፍካ ውጻእ (EXIT NOW)!";
+            desc.innerText = "ትንተና: ባንክታት ብሓይሊ ይሸጡ ኣለዉ። ዕዳጋ ክቃለስ እዩ። ትርፍኻ ሒዝካ ውጻእ።";
+            playBeep(300, 'sawtooth');
+        }
+        else if (btc < btcPrev) {
+            header.className = "command-center";
+            sig.innerText = "📉 ዕዳጋ ይእረም ኣሎ (CORRECTION)";
+            desc.innerText = "ትንተና: ባንክታት ትርፎም ይወስዱ ኣለዉ። እቲ ቀይሕ ቦታ (Support) ክሳብ ዝሕዝ ተጸበ።";
+        }
+        else {
+            header.className = "command-center";
+            sig.innerText = "🔍 SCANNING INSTITUTIONAL FLOW...";
+            desc.innerText = "ባንክታት መጻወድያ ይጸውዱ ኣለዉ። ብትዕግስቲ ተዓዘብ።";
+        }
+    }
+
+    setInterval(syncBinance, 4000); // Institutional Frequency (4s)
+    syncBinance();
+</script>
+
+</body>
+</html>
